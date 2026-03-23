@@ -3,12 +3,12 @@ uvicorn[standard]
 sse-starlette
 sqlalchemy[asyncio]
 aiomysql
+pymysql                 # 同步 MySQL 驱动，用于 SQLDatabase schema 提取
 langchain-core
-langchain-openai
-langchain-deepseek
-langchain-community
+langchain-openai        # ChatOpenAI（统一接入 OpenAI/DeepSeek/Qwen）+ OpenAIEmbeddings
+langchain-deepseek      # ChatDeepSeek（原生 DeepSeek）
+langchain-community     # SQLDatabase / SQLDatabaseToolkit / FAISS vectorstore
 langgraph
-dashscope
 faiss-cpu
 pandas
 sqlparse

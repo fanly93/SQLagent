@@ -13,6 +13,9 @@ engine = create_async_engine(
 
 async_session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
+# 别名，供 datasource_service 等内部模块直接使用
+AsyncSessionLocal = async_session
+
 
 class Base(DeclarativeBase):
     pass
