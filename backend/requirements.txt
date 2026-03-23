@@ -5,9 +5,11 @@ sqlalchemy[asyncio]
 aiomysql
 langchain-core
 langchain-openai
+langchain-deepseek
+langchain-community
 langgraph
+dashscope
 faiss-cpu
-sentence-transformers
 pandas
 sqlparse
 pydantic-settings
