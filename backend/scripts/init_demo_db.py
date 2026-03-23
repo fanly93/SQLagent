@@ -1,4 +1,5 @@
 """初始化演示数据库 — 创建电商场景演示库并注册为默认数据源。
+# -*- coding: utf-8 -*-
 
 使用方法（在 backend/ 目录下运行）：
     python scripts/init_demo_db.py
@@ -15,6 +16,11 @@ import random
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
+
+# Windows 终端 UTF-8 输出
+if sys.platform == "win32":
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
 
 # 确保可以 import app 模块
 sys.path.insert(0, str(Path(__file__).parent.parent))
