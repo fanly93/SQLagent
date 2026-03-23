@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+sse-starlette
+sqlalchemy[asyncio]
+aiomysql
+langchain-core
+langchain-openai
+langgraph
+faiss-cpu
+sentence-transformers
+pandas
+sqlparse
+pydantic-settings
+python-dotenv
+cryptography

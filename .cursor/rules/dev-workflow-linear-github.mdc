@@ -1,0 +1,105 @@
+---
+description: 开发流程管理规则，用自然语言开发（Linear+分支）、推送 GitHub 并同步 Linear。
+alwaysApply: false
+---
+
+# 口语化开发流程（Linear + GitHub）
+
+当用户使用日常口语表达**开发某功能**、**推送代码**、或**与 Linear 交互**（查 issue、改状态、同步计划等）时，按下方配置与流程执行。
+
+**Linear 操作优先级（必须遵守）：**
+
+1. **优先使用 Linear MCP**（`user-linear`：`list_issues`、`save_issue`、`get_issue`、`list_issue_statuses` 等）完成查询、创建、更新状态与描述等。
+2. **不要**为了省事默认改用 `scripts/sync_plan_to_linear.py`；该脚本仅作**后备**。
+3. 仅在 **MCP 不可用**、用户**明确要求用脚本**、或需在 **CI/无 Agent 环境**批量跑时，再使用 `scripts/sync_plan_to_linear.py`（依赖 `.env` 中的 `LINEAR_API_KEY`）。
+4. 若无 MCP 且不能用脚本，再说明可用 **Linear GraphQL API**（勿在对话中泄露密钥）。
+
+若希望每条对话都自动载入本规则，将本文件 frontmatter 中的 `alwaysApply` 改为 `true`。
+
+---
+
+## 项目配置（按需修改）
+
+```yaml
+project:
+  name: "智能问数"
+  team: "NL2SQL"
+  repo: "https://github.com/fanly93/SQLagent.git"
+```
+
+说明：
+
+- `project.name`：与 Linear 里项目显示名称一致，便于检索 issue。
+- `project.team`：Linear **Team** 的 identifier（UUID 或 key，以你在 API/MCP 中可用的为准）。
+- `project.repo`：远程仓库 URL，例如 `https://github.com/org/repo.git` 或 `git@github.com:org/repo.git`。
+
+---
+
+## 开发计划（P1.1、P2.1…）同步到 Linear
+
+`.cursor/plans/*.plan.md` 的 YAML `todos`（`content` 以 `P1.1` 等形式编号）应对齐为 Linear **Issues**。
+
+**推荐（优先）：** 用 **Linear MCP** — 读取计划 frontmatter 中的 `todos`，对每条调用 `save_issue`（`team` 用 `project.team`，必要时 `project` 用 `project.name`；描述中可附 Plan todo id）。创建前用 `list_issues` 按标题或关键词去重，避免重复 Issue。
+
+**后备：** `scripts/sync_plan_to_linear.py` — 仅当 MCP 不可用、用户点名要脚本、或 CI 自动化时使用。
+
+脚本说明（后备场景）：需 [Linear API Key](https://linear.app/settings/api) 与仓库根目录 **`.env`**（见 `.env.example`，已 `.gitignore`）。执行：`python scripts/sync_plan_to_linear.py`；预览：`--dry-run`；计划路径：`--plan`。`LINEAR_TEAM_KEY`、`LINEAR_PROJECT_NAME` 可写在 `.env`。
+
+用户说「把计划同步到 Linear」时：**先用 MCP 批量创建/更新**；勿在对话中粘贴 API Key。
+
+---
+
+## 口令识别（示例，不限于字面）
+
+当用户表达与下列**同类意图**时，触发对应流程（中英文、省略主语均可）：
+
+| 意图     | 口语示例 |
+|----------|----------|
+| 开发功能 | 「开始做登录系统功能」「发工 ISSUE-123」「我要做个人中心」 |
+| 推送仓库 | 「帮我推送代码到仓库」「提交并 push」「同步到 GitHub」 |
+
+---
+
+## 流程 A：开发某功能
+
+1. **理解范围**：从用户话里提取功能名、可选的 Linear issue ID/编号、或关键词。
+2. **Linear**（用 MCP，勿默认改用脚本）
+   - 在团队 `project.team`、项目 `project.name` 下查找最匹配的 issue；若用户已给出明确 ID，则直接使用。
+   - 将对应 issue **状态**更新为团队工作流中的「进行中」类状态（如 *In Progress* / *Started*；以团队实际状态名为准）。
+   - 若存在多个候选 issue，列出前几条请用户确认后再改状态。
+3. **分支建议**
+   - 远程：`project.repo` 的默认分支一般为 `main` 或 `master`，执行前用 `git remote -v` / `git branch -r` 确认。
+   - 命名建议：`feat/<简短英文小写-用连字符>`；若已关联 Linear issue，可加上 ID，例如 `feat/ENG-42-login`。
+4. **Git 操作（在仓库根目录执行）**
+   - `git fetch`，基于默认分支创建并检出上述分支（若用户已在其他分支，先确认是否仍要新开分支）。
+5. **回复用户**：说明已更新（或待确认的）issue、检出分支名、以及下一步建议（例如开始改哪些目录）。
+
+---
+
+## 流程 B：推送代码到 GitHub 并更新 Linear
+
+1. **编辑器未保存内容**
+   - `git add` 无法包含未落盘的缓冲区。先提醒用户 **保存全部文件**（Cursor/VS Code：保存所有），或说明哪些文件可能未保存；必要时列出 `git status` 中未跟踪的变更。
+2. **Git**
+   - 工作目录需为 `project.repo` 对应的克隆根目录；用 `git remote get-url origin` 核对是否与配置一致（允许 SSH/HTTPS 与配置等价）。
+   - 查看 `git status`；将用户期望纳入本次提交的文件 `git add`（默认：用户说「全部推送」时用 `git add -A`，但若明显会误加机密/构建产物，先排除并说明）。
+   - **提交信息**：根据本次改动与用户一句话说明生成清晰 message（可用 Conventional Commits，如 `feat(auth): ...`）；若用户已给出原话，可提炼为标题，必要时加 body。
+   - `git push -u origin <当前分支>`（首次推送该分支时设置 upstream）。
+3. **Linear**（用 MCP）
+   - 根据分支名、提交信息、或用户描述，关联到对应 issue（若无唯一匹配，列出候选请用户选）。
+   - 将 issue 更新为「待评审 / 已完成」等与团队一致的下一状态；若用户明确说「做完」「提 PR」，偏向 *In Review* / *Done* 中更符合团队习惯的一项。
+4. **回复用户**：推送结果（分支、远程、commit 摘要）、Linear 更新结果；若有 PR 习惯，可提示在 GitHub 上开 PR 并粘贴链接占位说明。
+
+---
+
+## 约束与安全
+
+- 不在日志或回复中打印 `LINEAR_API_KEY`、token、密码。
+- 执行破坏性 Git 操作（`reset --hard`、`force push`）前必须得到用户**明确**确认。
+- 若未配置 MCP 导致无法调用 Linear，说明如何启用 **Linear MCP**；仍无法使用时再提脚本/API。仍可先完成 Git 部分（若用户同意）。
+
+---
+
+## 与本仓库的约定
+
+- 生成、修改的文件保持在当前项目路径 `f:\projects\sql_agent`（或用户实际打开的仓库根）内；Git/Linear 操作以该仓库与 `project.repo` 一致为前提。
