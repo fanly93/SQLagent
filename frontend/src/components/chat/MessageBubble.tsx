@@ -4,6 +4,7 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import ThinkingIndicator from './ThinkingIndicator'
 import SQLCodeBlock from './SQLCodeBlock'
+import { useTypewriter } from '../../hooks/useTypewriter'
 import type { ChatMessage } from '../../types'
 
 interface Props {
@@ -12,6 +13,12 @@ interface Props {
 
 export default function MessageBubble({ msg }: Props) {
   const isUser = msg.role === 'user'
+
+  // 打字机效果：仅对已完成（非流式）的助手消息启用动画
+  const animatedContent = useTypewriter(
+    msg.content ?? '',
+    !isUser && !msg.isStreaming && (msg.content?.length ?? 0) > 0,
+  )
 
   if (isUser) {
     return (
@@ -30,6 +37,9 @@ export default function MessageBubble({ msg }: Props) {
 
   const hasContent = msg.content && msg.content.trim().length > 0
   const showCursor = msg.isStreaming && hasContent
+  // 流式时显示原始内容+光标，完成后显示打字机动画内容
+  const displayContent = msg.isStreaming ? (msg.content ?? '') : animatedContent
+  const isAnimating = !msg.isStreaming && animatedContent !== msg.content
 
   return (
     <div className="flex justify-start mb-4">
@@ -58,7 +68,7 @@ export default function MessageBubble({ msg }: Props) {
           {hasContent && (
             <div className="prose prose-sm max-w-none text-gray-700 leading-6">
               <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                {msg.content + (showCursor ? '▍' : '')}
+                {displayContent + (showCursor || isAnimating ? '▍' : '')}
               </ReactMarkdown>
             </div>
           )}
@@ -75,7 +85,7 @@ export default function MessageBubble({ msg }: Props) {
               <span>
                 图表与数据已载入右侧面板
                 {msg.query_result
-                  ? `（${msg.query_result.rows.length} 行 × ${msg.query_result.columns.length} 列）`
+                  ? `（${msg.query_result.rows.length > 0 ? msg.query_result.rows.length : '空'} 行 × ${msg.query_result.columns.length} 列）`
                   : ''}
               </span>
             </div>

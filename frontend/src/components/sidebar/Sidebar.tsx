@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Divider, Spin, message, Select } from 'antd'
+import { Button, Divider, Skeleton, message, Select } from 'antd'
 import { PlusOutlined, MessageOutlined, RobotOutlined } from '@ant-design/icons'
 import DatasourceSelector from '../datasource/DatasourceSelector'
 import DatasourceModal from '../datasource/DatasourceModal'
@@ -83,24 +83,35 @@ export default function Sidebar() {
           历史对话
         </div>
 
-        <Spin spinning={loading} size="small">
-          {conversations.length === 0 ? (
-            <div className="text-xs text-gray-300 text-center py-6">
-              暂无对话记录
-            </div>
-          ) : (
-            <div className="flex flex-col gap-0.5">
-              {conversations.map((conv) => (
-                <ConversationItem
-                  key={conv.id}
-                  conversation={conv}
-                  active={conv.id === activeConversationId}
-                  onClick={() => handleSelectConversation(conv.id)}
+        {loading ? (
+          /* 骨架屏：加载中显示占位条 */
+          <div className="flex flex-col gap-1 px-1">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="py-1.5 px-2">
+                <Skeleton
+                  active
+                  paragraph={false}
+                  title={{ width: i % 3 === 0 ? '65%' : i % 3 === 1 ? '80%' : '55%' }}
                 />
-              ))}
-            </div>
-          )}
-        </Spin>
+              </div>
+            ))}
+          </div>
+        ) : conversations.length === 0 ? (
+          <div className="text-xs text-gray-300 text-center py-6">
+            暂无对话记录
+          </div>
+        ) : (
+          <div className="flex flex-col gap-0.5">
+            {conversations.map((conv) => (
+              <ConversationItem
+                key={conv.id}
+                conversation={conv}
+                active={conv.id === activeConversationId}
+                onClick={() => handleSelectConversation(conv.id)}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
       {/* 底部模型选择 */}

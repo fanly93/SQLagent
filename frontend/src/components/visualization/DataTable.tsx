@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Table, Typography, Button, Tooltip } from 'antd'
-import { DownloadOutlined } from '@ant-design/icons'
+import { DownloadOutlined, InboxOutlined } from '@ant-design/icons'
 import type { QueryData } from '../../types'
 
 const { Text } = Typography
@@ -57,6 +57,24 @@ export default function DataTable({ data }: Props) {
     link.download = `query_result_${Date.now()}.csv`
     link.click()
     URL.revokeObjectURL(url)
+  }
+
+  // 空结果引导
+  if (rows.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full gap-3 text-gray-400 py-12">
+        <InboxOutlined style={{ fontSize: 40, opacity: 0.4 }} />
+        <div className="text-center">
+          <div className="text-sm font-medium text-gray-500">查询结果为空</div>
+          <div className="text-xs text-gray-400 mt-1">
+            共 {columns.length} 列，0 行数据
+          </div>
+          <div className="text-xs text-gray-300 mt-2 max-w-[220px]">
+            请尝试放宽筛选条件、检查时间范围，<br />或确认目标数据是否存在
+          </div>
+        </div>
+      </div>
+    )
   }
 
   return (
