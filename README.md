@@ -78,6 +78,8 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
+> `backend/requirements.txt` 为 **pip freeze 完整锁定**（含传递依赖），可复现与记录时一致的 Python 环境。
+
 启动 API（默认与前端代理一致，使用 **8001** 端口）：
 
 ```bash
@@ -102,7 +104,7 @@ python scripts/init_demo_db.py
 ```bash
 cd ../frontend
 cp .env.example .env   # 可选；本地开发一般无需修改（默认走 /api 代理）
-npm install
+npm ci                 # 或 npm install；依赖版本以 package.json + package-lock.json 为准（已锁定）
 npm run dev
 ```
 
