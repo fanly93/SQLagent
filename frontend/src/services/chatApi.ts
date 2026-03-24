@@ -28,7 +28,10 @@
  *   data: {"total_tokens":3178}
  *
  * 使用 fetch + ReadableStream 解析，而非 EventSource（EventSource 不支持 POST）
+ *
+ * 请求 URL 与 Axios 共用 `getChatUrl()`（基于 VITE_API_BASE_URL），支持跨域部署。
  */
+import { getChatUrl } from '../config/apiBase'
 import type {
   SSEEventType,
   ThinkingData,
@@ -84,7 +87,7 @@ export function streamChat(
   // 使用 IIFE async 函数，让 AbortController 能立即返回
   ;(async () => {
     try {
-      const response = await fetch('/api/chat', {
+      const response = await fetch(getChatUrl(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

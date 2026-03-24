@@ -1,13 +1,15 @@
 /**
  * Axios 实例配置
  *
- * baseURL 在开发环境通过 vite.config.ts 代理到 http://localhost:8001
- * 生产环境可通过环境变量 VITE_API_BASE_URL 覆盖
+ * baseURL 由 `getApiBaseUrl()` 提供，与 `chatApi` 的 SSE 地址一致。
+ * 开发：默认 `/api`，由 vite.config.ts 代理到本地后端。
+ * 跨域：构建前设置 `VITE_API_BASE_URL=https://api.example.com/api`
  */
 import axios from 'axios'
+import { getApiBaseUrl } from '../config/apiBase'
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL ?? '/api',
+  baseURL: getApiBaseUrl(),
   timeout: 30_000,
   headers: {
     'Content-Type': 'application/json',
