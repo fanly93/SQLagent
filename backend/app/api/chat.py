@@ -37,6 +37,7 @@ async def chat(
             session=session,
             conversation_id=body.conversation_id,
             question=body.question,
+            llm_provider=body.llm_provider,
         ),
         media_type="text/event-stream",
         headers={

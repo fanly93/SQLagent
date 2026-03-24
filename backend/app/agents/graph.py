@@ -1,13 +1,15 @@
 """LangGraph 工作流定义 — 编排 Agent 节点、边和条件路由。
 
 工作流图：
-    start → load_context → generate_sql → validate_sql
-               ↓（通过）              ↓（失败，retry<3）
-           execute_sql ←── fix_sql ←──────────────────┘
-               ↓（成功）      ↑（执行失败，retry<3）
-          interpret_result ──────────────────────────────→ end
-               ↓（超限失败）
-           end_with_error → end
+    start → load_context → generate_sql
+                               ↓（is_data_query=True）  ↓（is_data_query=False）
+                          validate_sql              direct_answer → end
+                               ↓（通过）  ↓（失败，retry<3）
+                           execute_sql ←── fix_sql ←──────────────────┘
+                               ↓（成功）      ↑（执行失败，retry<3）
+                          interpret_result → end
+                               ↓（超限失败）
+                           end_with_error → end
 """
 import logging
 from typing import AsyncGenerator, Any
@@ -17,10 +19,12 @@ from langgraph.graph import StateGraph, END
 from app.agents.nodes import (
     load_context,
     generate_sql,
+    direct_answer,
     validate_sql_node,
     execute_sql_node,
     fix_sql,
     interpret_result,
+    route_after_generate,
     route_after_validation,
     route_after_execution,
 )
@@ -49,6 +53,7 @@ def build_graph() -> StateGraph:
     # 注册节点
     builder.add_node("load_context", load_context)
     builder.add_node("generate_sql", generate_sql)
+    builder.add_node("direct_answer", direct_answer)   # 非数据查询直接回答
     builder.add_node("validate_sql", validate_sql_node)
     builder.add_node("execute_sql", execute_sql_node)
     builder.add_node("fix_sql", fix_sql)
@@ -60,7 +65,19 @@ def build_graph() -> StateGraph:
 
     # 顺序边
     builder.add_edge("load_context", "generate_sql")
-    builder.add_edge("generate_sql", "validate_sql")
+
+    # ★ generate_sql 后条件路由：数据查询 vs 直接回答
+    builder.add_conditional_edges(
+        "generate_sql",
+        route_after_generate,
+        {
+            "validate_sql": "validate_sql",
+            "direct_answer": "direct_answer",
+        },
+    )
+
+    # direct_answer 直接结束
+    builder.add_edge("direct_answer", END)
 
     # 条件边：校验后
     builder.add_conditional_edges(
@@ -110,6 +127,7 @@ async def run_agent(
     datasource_id: str,
     conversation_id: str,
     history_messages: list | None = None,
+    llm_provider: str | None = None,
 ) -> AsyncGenerator[dict[str, Any], None]:
     """运行 Agent 工作流，异步生成 SSE 事件。
 
@@ -118,6 +136,7 @@ async def run_agent(
         datasource_id: 当前活跃数据源 ID
         conversation_id: 当前会话 ID
         history_messages: 会话历史消息列表（LangChain BaseMessage 格式）
+        llm_provider: LLM 供应商（"deepseek" | "qwen" | "openai" | None=默认）
 
     Yields:
         SSE 事件字典 {"type": str, "data": dict}
@@ -129,6 +148,7 @@ async def run_agent(
         "datasource_id": datasource_id,
         "conversation_id": conversation_id,
         "question": question,
+        "llm_provider": llm_provider,
         "schema_context": "",
         "sql": "",
         "sql_result": "",
@@ -137,24 +157,22 @@ async def run_agent(
         "retry_count": 0,
         "total_tokens": 0,
         "sse_events": [],
+        "is_data_query": True,
+        "direct_answer": "",
     }
 
-    # 运行图并收集所有 SSE 事件
     emitted_count = 0
     final_state = None
 
     async for state_snapshot in graph.astream(initial_state):
-        # state_snapshot 是 {node_name: updated_state_dict}
         for node_name, node_output in state_snapshot.items():
             if isinstance(node_output, dict):
                 sse_events = node_output.get("sse_events", [])
-                # 只 yield 新增的事件
                 new_events = sse_events[emitted_count:]
                 for event in new_events:
                     yield event
                 emitted_count = len(sse_events)
                 final_state = node_output
 
-    # 发送 done 事件
     total_tokens = (final_state or {}).get("total_tokens", 0)
     yield {"type": "done", "data": {"total_tokens": total_tokens}}

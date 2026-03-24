@@ -1,42 +1,77 @@
-import { BarChartOutlined } from "@ant-design/icons";
-import { Tabs } from "antd";
+import { Tabs } from 'antd'
+import { BarChartOutlined, TableOutlined } from '@ant-design/icons'
+import ChartRenderer from './ChartRenderer'
+import DataTable from './DataTable'
+import { useChatStore } from '../../stores/chatStore'
+
+const EmptyPlaceholder = ({ icon, text }: { icon: string; text: string }) => (
+  <div className="flex flex-col items-center justify-center h-64 text-gray-300 select-none">
+    <div className="text-5xl mb-3">{icon}</div>
+    <div className="text-sm">{text}</div>
+  </div>
+)
 
 export default function ChartPanel() {
+  const { currentChart, currentQueryData } = useChatStore()
+
+  const hasChart = !!currentChart
+  const hasData = !!currentQueryData
+
   return (
-    <div className="flex flex-col h-full p-4">
-      <div className="text-sm font-medium mb-3 flex items-center gap-2">
+    <div className="flex flex-col h-full px-3 pt-3 pb-2">
+      <div className="text-sm font-medium mb-2 flex items-center gap-2 text-gray-700 flex-shrink-0">
         <BarChartOutlined />
         数据可视化
       </div>
 
-      <Tabs
-        items={[
-          {
-            key: "chart",
-            label: "图表",
-            children: (
-              <div className="flex items-center justify-center h-64 text-gray-400 text-sm">
-                <div className="text-center">
-                  <div className="text-3xl mb-2">📊</div>
-                  <div>查询数据后将在此展示图表</div>
+      <div className="flex-1 min-h-0">
+        <Tabs
+          size="small"
+          items={[
+            {
+              key: 'chart',
+              label: (
+                <span className="flex items-center gap-1">
+                  <BarChartOutlined />
+                  图表
+                </span>
+              ),
+              children: (
+                <div style={{ height: 'calc(100vh - 180px)' }}>
+                  {hasChart ? (
+                    <ChartRenderer chart={currentChart!} />
+                  ) : (
+                    <EmptyPlaceholder icon="📊" text="查询后自动渲染图表" />
+                  )}
                 </div>
-              </div>
-            ),
-          },
-          {
-            key: "table",
-            label: "数据表",
-            children: (
-              <div className="flex items-center justify-center h-64 text-gray-400 text-sm">
-                <div className="text-center">
-                  <div className="text-3xl mb-2">📋</div>
-                  <div>查询数据后将在此展示数据表格</div>
+              ),
+            },
+            {
+              key: 'table',
+              label: (
+                <span className="flex items-center gap-1">
+                  <TableOutlined />
+                  数据表
+                  {hasData && (
+                    <span className="text-xs text-blue-500 ml-1">
+                      ({currentQueryData!.rows.length})
+                    </span>
+                  )}
+                </span>
+              ),
+              children: (
+                <div style={{ height: 'calc(100vh - 180px)', overflow: 'auto' }}>
+                  {hasData ? (
+                    <DataTable data={currentQueryData!} />
+                  ) : (
+                    <EmptyPlaceholder icon="📋" text="查询后展示原始数据" />
+                  )}
                 </div>
-              </div>
-            ),
-          },
-        ]}
-      />
+              ),
+            },
+          ]}
+        />
+      </div>
     </div>
-  );
+  )
 }

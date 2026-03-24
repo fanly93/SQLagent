@@ -85,3 +85,4 @@ class MessageOut(BaseModel):
 class ChatRequest(BaseModel):
     conversation_id: str
     question: str
+    llm_provider: str | None = None  # "deepseek" | "qwen" | "openai" | None=使用后端默认值

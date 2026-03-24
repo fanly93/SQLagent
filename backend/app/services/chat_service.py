@@ -22,6 +22,7 @@ async def handle_chat_query(
     session: AsyncSession,
     conversation_id: str,
     question: str,
+    llm_provider: str | None = None,
 ) -> AsyncGenerator[str, None]:
     """处理聊天查询，返回 SSE 格式的字符串流。
 
@@ -73,6 +74,7 @@ async def handle_chat_query(
             datasource_id=active_ds.id,
             conversation_id=conversation_id,
             history_messages=history_messages,
+            llm_provider=llm_provider,
         ):
             event_type = event.get("type", "")
             event_data = event.get("data", {})
